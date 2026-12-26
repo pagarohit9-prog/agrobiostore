@@ -1,6 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { PREVIEW_SESSION_KEY } from '@/lib/localDatabase';
+import { resolveUserRole, type UserRole } from '@/types/auth';
 
 interface AuthContextValue {
   user: User | null;
@@ -8,31 +11,57 @@ interface AuthContextValue {
   isLoading: boolean;
   isConfigured: boolean;
   isPreviewMode: boolean;
-  enterPreviewMode: () => void;
+  role: UserRole;
+  isAdmin: boolean;
+  enterPreviewMode: (role?: UserRole) => void;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const PREVIEW_USER = {
-  id: 'preview-farmer-local',
-  email: 'petani.demo@agrobiostore.local',
-  user_metadata: { callsign: 'Petani Demo' },
-} as unknown as User;
+const PREVIEW_USERS: Record<UserRole, User> = {
+  user: {
+    id: 'preview-farmer-local',
+    email: 'petani.demo@agrobiostore.local',
+    user_metadata: { callsign: 'Petani Demo' },
+    app_metadata: { role: 'user' },
+  } as unknown as User,
+  admin: {
+    id: 'preview-admin-local',
+    email: 'admin.demo@agrobiostore.local',
+    user_metadata: { callsign: 'Admin Demo' },
+    app_metadata: { role: 'admin' },
+  } as unknown as User,
+};
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  // Role preview lokal disimpan di AsyncStorage agar sesi & peran tetap bertahan setelah app restart.
+  const [previewRole, setPreviewRole] = useState<UserRole | null>(null);
 
   useEffect(() => {
+    let mounted = true;
+
     if (!supabase) {
-      setSession(null);
-      setIsLoading(false);
-      return;
+      AsyncStorage.getItem(PREVIEW_SESSION_KEY)
+        .then((raw) => {
+          if (!mounted) return;
+          if (raw === 'admin' || raw === 'user') {
+            setPreviewRole(raw);
+          }
+        })
+        .catch((error: unknown) => {
+          console.warn('Gagal memulihkan sesi preview lokal:', error);
+        })
+        .finally(() => {
+          if (mounted) setIsLoading(false);
+        });
+      return () => {
+        mounted = false;
+      };
     }
 
-    let mounted = true;
     let receivedAuthEvent = false;
 
     // Dengarkan perubahan login/logout dan refresh token dari Supabase.
@@ -40,7 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!mounted) return;
       receivedAuthEvent = true;
       setSession(nextSession);
-      setIsPreviewMode(false);
+      setPreviewRole(null);
       setIsLoading(false);
     });
 
@@ -65,31 +94,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const enterPreviewMode = useCallback(() => {
+  const enterPreviewMode = useCallback((role: UserRole = 'user') => {
     // Hanya aktif bila file .env Supabase belum dikonfigurasi pada perangkat demo.
     if (isSupabaseConfigured) return;
-    setIsPreviewMode(true);
+    setPreviewRole(role);
+    void AsyncStorage.setItem(PREVIEW_SESSION_KEY, role).catch((error: unknown) => {
+      console.warn('Gagal menyimpan sesi preview lokal:', error);
+    });
   }, []);
 
   const signOut = useCallback(async () => {
-    if (isPreviewMode) {
-      setIsPreviewMode(false);
+    if (previewRole) {
+      setPreviewRole(null);
+      await AsyncStorage.removeItem(PREVIEW_SESSION_KEY).catch((error: unknown) => {
+        console.warn('Gagal menghapus sesi preview lokal:', error);
+      });
       return;
     }
     if (!supabase) throw new Error('Supabase belum dikonfigurasi.');
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
-  }, [isPreviewMode]);
+  }, [previewRole]);
 
-  const value = useMemo<AuthContextValue>(() => ({
-    user: session?.user ?? (isPreviewMode ? PREVIEW_USER : null),
-    session,
-    isLoading,
-    isConfigured: isSupabaseConfigured,
-    isPreviewMode,
-    enterPreviewMode,
-    signOut,
-  }), [session, isLoading, isPreviewMode, enterPreviewMode, signOut]);
+  const value = useMemo<AuthContextValue>(() => {
+    const activeUser = session?.user ?? (previewRole ? PREVIEW_USERS[previewRole] : null);
+    // Role cloud berasal dari app_metadata (server-side), bukan user_metadata.
+    const role: UserRole = previewRole ?? resolveUserRole(session?.user?.app_metadata?.role);
+
+    return {
+      user: activeUser,
+      session,
+      isLoading,
+      isConfigured: isSupabaseConfigured,
+      isPreviewMode: previewRole !== null,
+      role,
+      isAdmin: role === 'admin',
+      enterPreviewMode,
+      signOut,
+    };
+  }, [session, isLoading, previewRole, enterPreviewMode, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

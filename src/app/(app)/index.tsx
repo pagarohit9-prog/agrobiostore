@@ -38,7 +38,7 @@ export default function HomeScreen() {
   const [ordersError, setOrdersError] = useState('');
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const { totalItems, addItem } = useCart();
-  const { user, signOut } = useAuth();
+  const { user, signOut, isAdmin, isPreviewMode } = useAuth();
 
   useEffect(() => {
     const keyword = search.trim().toLowerCase();
@@ -325,10 +325,33 @@ const handleDeleteMission = (mission: MissionRecord) => {
         </Pressable>
       </View>
 
-      <View style={[styles.row, { marginBottom: 14 }]}>
+      <View style={[styles.row, { marginBottom: 10 }]}>
         <Text style={[styles.muted, { flex: 1 }]} numberOfLines={1}>Login sebagai: {accountName}</Text>
         <Pressable onPress={handleSignOut}><Text style={{ color: COLORS.red, fontWeight: '800', fontSize: 12 }}>Keluar</Text></Pressable>
       </View>
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+        <View style={[styles.badgePill, { backgroundColor: isAdmin ? COLORS.goldLight : COLORS.greenLight }]}>
+          <Text style={[styles.badgePillText, { color: isAdmin ? '#80551F' : COLORS.greenDark }]}>
+            {isAdmin ? '🛡️ ROLE: ADMIN' : '👨‍🌾 ROLE: PETANI (USER)'}
+          </Text>
+        </View>
+        {isPreviewMode ? (
+          <View style={styles.badgePill}>
+            <Text style={styles.badgePillText}>MODE PREVIEW LOKAL</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {isAdmin ? (
+        <Pressable onPress={() => router.push('/admin')} style={[styles.primaryButton, { marginTop: 0, marginBottom: 12, backgroundColor: COLORS.greenDark }]}>
+          <Text style={styles.primaryButtonText}>🛡️ Panel Admin · Kelola Semua Pesanan</Text>
+        </Pressable>
+      ) : (
+        <Text style={[styles.muted, { marginTop: -4, marginBottom: 12, fontSize: 11 }]}>
+          Akses Petani (User): katalog, keranjang, pesanan &amp; misi milik sendiri. Panel Admin tidak tersedia untuk peran ini.
+        </Text>
+      )}
 
       <Pressable onPress={() => router.push('/secure-vault')} style={[styles.secondaryButton, { marginTop: 0, marginBottom: 18 }]}>
         <Text style={styles.secondaryButtonText}>🔐 Demo Secure Storage (Codelab 1)</Text>

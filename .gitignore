@@ -45,3 +45,7 @@ example
 .env
 .env.*
 !.env.example
+
+# Office temporary/lock files
+~$*
+

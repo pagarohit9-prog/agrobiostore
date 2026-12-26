@@ -4,8 +4,10 @@
     "slug": "agrobiostore-demo",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
     "scheme": "agrobiostore",
     "userInterfaceStyle": "light",
+    "backgroundColor": "#133F29",
     "plugins": [
       "expo-router",
       "expo-secure-store",
@@ -18,21 +20,42 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Izinkan AgrobioStore menggunakan kamera untuk dokumentasi lahan dan kondisi tanaman."
+          "cameraPermission": "Izinkan AgrobioStore menggunakan kamera untuk dokumentasi lahan dan kondisi tanaman.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
         }
       ],
       "expo-document-picker",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#1F6B43"
+        }
+      ],
+      "expo-status-bar"
     ],
     "owner": "revaliano",
     "experiments": {
       "typedRoutes": true
     },
     "android": {
-      "package": "com.agrobiostore.demo"
+      "package": "com.agrobiostore.demo",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png",
+        "backgroundColor": "#133F29"
+      }
     },
     "ios": {
-      "bundleIdentifier": "com.agrobiostore.demo"
+      "bundleIdentifier": "com.agrobiostore.demo",
+      "supportsTablet": true
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png"
     }
   }
 }

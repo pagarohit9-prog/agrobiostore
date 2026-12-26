@@ -1,4 +1,10 @@
 import { supabase } from '@/lib/supabase';
+import {
+  MISSIONS_KEY_PREFIX,
+  createLocalId,
+  readLocalList,
+  writeLocalList,
+} from '@/lib/localDatabase';
 import type { MissionRecord, MissionStatus } from '@/types/mission';
 
 function requireSupabase() {
@@ -6,8 +12,15 @@ function requireSupabase() {
   return supabase;
 }
 
-// SELECT: mengambil misi milik user aktif.
+const localMissionsKey = (userId: string) => `${MISSIONS_KEY_PREFIX}${userId}`;
+
+// SELECT: mengambil misi milik user aktif. Tanpa Supabase, data disimpan permanen di AsyncStorage.
 export async function getMyMissions(userId: string): Promise<MissionRecord[]> {
+  if (!supabase) {
+    const items = await readLocalList<MissionRecord>(localMissionsKey(userId));
+    return [...items].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
   const client = requireSupabase();
   const { data, error } = await client
     .from('missions')
@@ -21,6 +34,20 @@ export async function getMyMissions(userId: string): Promise<MissionRecord[]> {
 
 // INSERT: user_id berasal dari user yang sedang terautentikasi.
 export async function createMission(userId: string, title: string, rewardPoints = 100): Promise<MissionRecord> {
+  if (!supabase) {
+    const mission: MissionRecord = {
+      id: createLocalId('msn'),
+      title: title.trim(),
+      reward_points: rewardPoints,
+      user_id: userId,
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    };
+    const current = await readLocalList<MissionRecord>(localMissionsKey(userId));
+    await writeLocalList(localMissionsKey(userId), [mission, ...current]);
+    return mission;
+  }
+
   const client = requireSupabase();
   const { data, error } = await client
     .from('missions')
@@ -43,6 +70,16 @@ export async function updateMyMissionStatus(
   userId: string,
   status: MissionStatus,
 ): Promise<MissionRecord> {
+  if (!supabase) {
+    const key = localMissionsKey(userId);
+    const current = await readLocalList<MissionRecord>(key);
+    const target = current.find(mission => mission.id === missionId);
+    if (!target) throw new Error('Misi tidak ditemukan pada penyimpanan lokal.');
+    const updated: MissionRecord = { ...target, status };
+    await writeLocalList(key, current.map(mission => (mission.id === missionId ? updated : mission)));
+    return updated;
+  }
+
   const client = requireSupabase();
   const { data, error } = await client
     .from('missions')
@@ -58,6 +95,13 @@ export async function updateMyMissionStatus(
 
 // DELETE: menghapus misi milik user aktif.
 export async function deleteMyMission(missionId: string, userId: string): Promise<void> {
+  if (!supabase) {
+    const key = localMissionsKey(userId);
+    const current = await readLocalList<MissionRecord>(key);
+    await writeLocalList(key, current.filter(mission => mission.id !== missionId));
+    return;
+  }
+
   const client = requireSupabase();
   const { error } = await client
     .from('missions')

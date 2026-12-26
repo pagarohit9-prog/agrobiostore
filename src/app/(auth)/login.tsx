@@ -143,13 +143,19 @@ export default function LoginScreen() {
           {!isSupabaseConfigured ? (
             <View style={{ backgroundColor: COLORS.goldLight, borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#F3DFBA' }}>
               <Text style={{ color: '#80551F', fontSize: 12, lineHeight: 18 }}>
-                Koneksi cloud Supabase belum aktif (.env belum dibuat). Isi URL dan anon key pada .env untuk mengaktifkan login cloud, atau gunakan mode preview lokal di bawah untuk demo fitur Modul 5 & 6.
+                Koneksi cloud Supabase belum aktif (.env belum dibuat). Isi URL dan anon key pada .env untuk login cloud, atau pilih peran pada Mode Preview Lokal untuk mencoba RBAC (Admin vs Petani). Data pesanan &amp; misi akan tersimpan permanen di AsyncStorage perangkat.
               </Text>
               <Pressable
-                onPress={enterPreviewMode}
+                onPress={() => enterPreviewMode('user')}
                 style={{ backgroundColor: COLORS.orange, borderRadius: 10, paddingVertical: 11, alignItems: 'center', marginTop: 10 }}
               >
-                <Text style={{ color: COLORS.white, fontWeight: '800', fontSize: 13 }}>Masuk Mode Preview Lokal (Tanpa .env)</Text>
+                <Text style={{ color: COLORS.white, fontWeight: '800', fontSize: 13 }}>👨‍🌾 Masuk Preview sebagai Petani (User)</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => enterPreviewMode('admin')}
+                style={{ backgroundColor: COLORS.greenDark, borderRadius: 10, paddingVertical: 11, alignItems: 'center', marginTop: 8 }}
+              >
+                <Text style={{ color: COLORS.white, fontWeight: '800', fontSize: 13 }}>🛡️ Masuk Preview sebagai Admin</Text>
               </Pressable>
             </View>
           ) : null}
@@ -179,6 +185,7 @@ export default function LoginScreen() {
 
         <Text style={{ color: COLORS.muted, textAlign: 'center', fontSize: 11, lineHeight: 17, marginTop: 16 }}>
           Sesi login disimpan melalui Expo SecureStore pada perangkat Android/iOS. Kata sandi tidak disimpan secara manual oleh aplikasi.
+          {'\n'}Peran akun cloud (Admin/User) dibaca dari app_metadata.role yang hanya dapat diatur oleh server (lihat Supabase SQL Editor), bukan dari input pengguna.
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>
