@@ -1,26 +1,3 @@
-/*
-==================================================
-TABLE OF CONTENTS
-1.1 IMPORTS SECTION
-1.2 EXPORT DEFAULT FUNCTION
-    2.1 STATE SECTION
-    2.2 FUNCTION SECTION
-    2.3 MAIN RENDER SECTION
-        3.1 MAIN VIEW COMPONENT
-        4.1 PAGE TITLE
-        4.2 GET LOCATION BUTTON
-        4.3 LOCATION RESULTS (IF ANY)
-            5.1 LOCATION RESULTS MAIN VIEW COMPONENT
-                6.1 LATITUDE
-                6.2 LONGITUDE
-                6.3 ACCURACY
-                6.4 REVERSE GEOCODE ADDRESS
-                6.5 SAVE TO CHECKOUT BUTTON
-1.3 STYLESHEET SECTION
-==================================================
-*/
-
-// 1.1 IMPORTS SECTION
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -29,16 +6,13 @@ import { COLORS, styles } from '@/constants/styles';
 import { useCart } from '@/context/CartContext';
 import { triggerLightHaptic, triggerSuccessHaptic, triggerWarningHaptic } from '@/services/deviceFeedbackService';
 
-// 1.2 EXPORT DEFAULT FUNCTION
 export default function DeviceLocationScreen() {
-  // 2.1 STATE SECTION
   const { setSavedFieldAddress } = useCart();
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [resolvedAddress, setResolvedAddress] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [errorText, setErrorText] = useState<string>('');
 
-  // 2.2 FUNCTION SECTION
   async function getLocation() {
     setErrorText('');
     setLoading(true);
@@ -48,8 +22,8 @@ export default function DeviceLocationScreen() {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== Location.PermissionStatus.GRANTED) {
         await triggerWarningHaptic();
-        setErrorText('Izin akses lokasi ditolak oleh pengguna.');
-        Alert.alert('Izin Ditolak', 'Aktifkan izin lokasi agar koordinat lahan dapat dibaca.');
+        setErrorText('Izin akses lokasi diperlukan untuk mengambil titik lahan.');
+        Alert.alert('Izin Lokasi Diperlukan', 'Aktifkan izin lokasi agar titik lahan dapat dibaca.');
         return;
       }
 
@@ -74,7 +48,7 @@ export default function DeviceLocationScreen() {
 
       await triggerSuccessHaptic();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Gagal membaca GPS perangkat.';
+      const message = error instanceof Error ? error.message : 'Gagal membaca lokasi perangkat.';
       setErrorText(message);
       Alert.alert('Lokasi Gagal Dimuat', message);
     } finally {
@@ -84,36 +58,27 @@ export default function DeviceLocationScreen() {
 
   function applyLocationToCheckout() {
     if (!location) return;
-    const coordText = `Koordinat (${location.coords.latitude.toFixed(5)}, ${location.coords.longitude.toFixed(5)})`;
-    const fullAddress = resolvedAddress ? `${resolvedAddress} · ${coordText}` : coordText;
+    const coordText = `Koordinat lahan (${location.coords.latitude.toFixed(5)}, ${location.coords.longitude.toFixed(5)})`;
+    const fullAddress = resolvedAddress ? `${resolvedAddress} (${location.coords.latitude.toFixed(5)}, ${location.coords.longitude.toFixed(5)})` : coordText;
     setSavedFieldAddress(fullAddress);
     void triggerSuccessHaptic();
     Alert.alert(
       'Alamat Disimpan',
-      'Koordinat lokasi lahan akan otomatis terisi di halaman Checkout.',
+      'Alamat dari lokasi ini akan terisi otomatis di halaman Checkout.',
       [
         { text: 'Tetap di sini', style: 'cancel' },
         { text: 'Ke Checkout', onPress: () => router.push('/checkout') },
-      ]
+      ],
     );
   }
 
-  // 2.3 MAIN RENDER SECTION
   return (
-    // 3.1 MAIN VIEW COMPONENT
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {/* 4.1 PAGE TITLE */}
-      <View style={styles.row}>
-        <Text style={styles.pageTitle}>Lokasi / GPS Lahan</Text>
-        <View style={styles.badgePill}>
-          <Text style={styles.badgePillText}>EXPO-LOCATION</Text>
-        </View>
-      </View>
+      <Text style={styles.pageTitle}>Lokasi Lahan</Text>
       <Text style={styles.muted}>
-        Ambil titik koordinat lahan pertanian Anda untuk mempermudah pengisian alamat pengiriman pupuk dan benih.
+        Gunakan lokasi saat ini untuk mengisi alamat pengiriman atau menandai titik lahanmu.
       </Text>
 
-      {/* 4.2 GET LOCATION BUTTON */}
       <View style={styles.panel}>
         <Pressable
           style={[styles.primaryButton, { marginTop: 0, opacity: loading ? 0.7 : 1 }]}
@@ -128,80 +93,59 @@ export default function DeviceLocationScreen() {
         </Pressable>
 
         {errorText ? (
-          <View style={localStyles.errorBox}>
-            <Text style={localStyles.errorText}>{errorText}</Text>
+          <View style={l.errorBox}>
+            <Text style={l.errorText}>{errorText}</Text>
           </View>
         ) : null}
       </View>
 
-      {/* 4.3 LOCATION RESULTS (IF ANY) */}
-      {location && (
-        // 5.1 LOCATION RESULTS MAIN VIEW COMPONENT
+      {location ? (
         <View style={styles.panel}>
-          <Text style={localStyles.resultHeading}>Hasil Pembacaan GPS</Text>
+          <View style={styles.row}>
+            <Text style={l.resultHeading}>Lokasi Terdeteksi</Text>
+            <View style={styles.badgePill}>
+              <Text style={styles.badgePillText}>✓ GPS Aktif</Text>
+            </View>
+          </View>
           <View style={styles.divider} />
 
-          {/* 6.1 LATITUDE */}
-          <Text style={localStyles.label}>Latitude</Text>
-          <Text style={localStyles.value}>{location.coords.latitude}</Text>
-
-          {/* 6.2 LONGITUDE */}
-          <Text style={localStyles.label}>Longitude</Text>
-          <Text style={localStyles.value}>{location.coords.longitude}</Text>
-
-          {/* 6.3 ACCURACY */}
-          <Text style={localStyles.label}>Akurasi</Text>
-          <Text style={localStyles.value}>
-            {location.coords.accuracy !== null ? `${location.coords.accuracy.toFixed(1)} meter` : 'Tidak tersedia'}
-          </Text>
-
-          {/* 6.4 REVERSE GEOCODE ADDRESS */}
           {resolvedAddress ? (
             <>
-              <Text style={localStyles.label}>Perkiraan Alamat</Text>
-              <Text style={localStyles.value}>{resolvedAddress}</Text>
+              <Text style={l.label}>Alamat Perkiraan</Text>
+              <Text style={l.value}>{resolvedAddress}</Text>
             </>
           ) : null}
 
-          {/* 6.5 SAVE TO CHECKOUT BUTTON */}
+          <View style={l.coordRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={l.label}>Latitude</Text>
+              <Text style={l.value}>{location.coords.latitude.toFixed(6)}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={l.label}>Longitude</Text>
+              <Text style={l.value}>{location.coords.longitude.toFixed(6)}</Text>
+            </View>
+          </View>
+
+          <Text style={l.label}>Akurasi</Text>
+          <Text style={l.value}>
+            {location.coords.accuracy !== null ? `${location.coords.accuracy.toFixed(1)} meter` : 'Tidak tersedia'}
+          </Text>
+
           <Pressable onPress={applyLocationToCheckout} style={styles.secondaryButton}>
-            <Text style={styles.secondaryButtonText}>Simpan untuk Alamat Checkout</Text>
+            <Text style={styles.secondaryButtonText}>Gunakan untuk Alamat Checkout</Text>
           </Pressable>
         </View>
-      )}
+      ) : null}
     </ScrollView>
   );
 }
 
-// 1.3 STYLESHEET SECTION
-const localStyles = StyleSheet.create({
-  resultHeading: {
-    color: COLORS.text,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  label: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    marginTop: 10,
-  },
-  value: {
-    color: COLORS.greenDark,
-    fontSize: 15,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  errorBox: {
-    backgroundColor: COLORS.redLight,
-    borderRadius: 10,
-    padding: 10,
-    marginTop: 12,
-  },
-  errorText: {
-    color: COLORS.red,
-    fontSize: 12,
-    lineHeight: 18,
-  },
+const l = StyleSheet.create({
+  resultHeading: { color: COLORS.text, fontSize: 16, fontWeight: '800' },
+  label: { color: COLORS.muted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginTop: 10 },
+  value: { color: COLORS.greenDark, fontSize: 15, fontWeight: '800', marginTop: 2 },
+  coordRow: { flexDirection: 'row', gap: 12 },
+  errorBox: { backgroundColor: COLORS.redLight, borderRadius: 10, padding: 10, marginTop: 12 },
+  errorText: { color: COLORS.red, fontSize: 12, lineHeight: 18 },
 });

@@ -2,26 +2,25 @@ import 'react-native-url-polyfill/auto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// SecureStore dipakai pada Android/iOS untuk menyimpan sesi Supabase secara terenkripsi.
-// Fallback web hanya untuk preview dan tidak persisten; demo penyimpanan aman dilakukan di HP.
-const webMemoryStorage = new Map<string, string>();
-
+// Di Android/iOS sesi Supabase disimpan terenkripsi lewat Expo SecureStore.
+// Di web, sesi disimpan di AsyncStorage (localStorage) agar tetap masuk setelah halaman dimuat ulang.
 const secureStorage = {
   getItem: async (key: string): Promise<string | null> => {
-    if (Platform.OS === 'web') return webMemoryStorage.get(key) ?? null;
+    if (Platform.OS === 'web') return AsyncStorage.getItem(key);
     return SecureStore.getItemAsync(key);
   },
   setItem: async (key: string, value: string): Promise<void> => {
     if (Platform.OS === 'web') {
-      webMemoryStorage.set(key, value);
+      await AsyncStorage.setItem(key, value);
       return;
     }
     await SecureStore.setItemAsync(key, value);
   },
   removeItem: async (key: string): Promise<void> => {
     if (Platform.OS === 'web') {
-      webMemoryStorage.delete(key);
+      await AsyncStorage.removeItem(key);
       return;
     }
     await SecureStore.deleteItemAsync(key);

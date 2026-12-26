@@ -12,12 +12,19 @@ import {
   scheduleDelayedAgroNotification,
 } from '@/services/notificationService';
 
+type PaymentMethod = 'Transfer bank' | 'Bayar di Tempat (COD)';
+
+const PAYMENT_METHODS: Array<{ value: PaymentMethod; desc: string }> = [
+  { value: 'Transfer bank', desc: 'Pembayaran melalui transfer ke rekening AgrobioStore.' },
+  { value: 'Bayar di Tempat (COD)', desc: 'Bayar tunai saat pesanan diterima di alamat tujuan.' },
+];
+
 export default function CheckoutScreen() {
   const { items, totalPrice, totalItems, clearCart, savedFieldAddress } = useCart();
   const { user } = useAuth();
   const [buyerName, setBuyerName] = useState(String(user?.user_metadata?.callsign ?? ''));
   const [address, setAddress] = useState(savedFieldAddress);
-  const [paymentMethod, setPaymentMethod] = useState<'Transfer bank' | 'COD (simulasi)'>('Transfer bank');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Transfer bank');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -28,16 +35,19 @@ export default function CheckoutScreen() {
 
   const submitOrder = async () => {
     if (!buyerName.trim() || !address.trim()) {
-      Alert.alert('Data belum lengkap', 'Isi nama penerima dan alamat terlebih dahulu.');
+      Alert.alert('Data belum lengkap', 'Isi nama penerima dan alamat pengiriman terlebih dahulu.');
       return;
     }
     if (!user) {
-      Alert.alert('Sesi tidak ditemukan', 'Silakan login kembali sebelum membuat pesanan.');
+      Alert.alert('Sesi tidak ditemukan', 'Silakan masuk kembali sebelum membuat pesanan.');
       return;
     }
     if (submitting) return;
 
     setSubmitting(true);
+    const orderedItems = totalItems;
+    const orderedTotal = totalPrice;
+
     try {
       const order = await createOrder({
         userId: user.id,
@@ -51,34 +61,29 @@ export default function CheckoutScreen() {
           price: item.product.price,
           quantity: item.quantity,
         })),
-        totalAmount: totalPrice,
+        totalAmount: orderedTotal,
       });
 
       const perm = await ensureNotificationChannelAndPermission();
       if (perm.granted) {
         await scheduleDelayedAgroNotification(
-          `Pesanan #${order.id.slice(0, 8).toUpperCase()} Diproses 🌿`,
-          `Pesanan ${totalItems} item senilai ${formatRupiah(totalPrice)} sedang disiapkan oleh AgrobioStore.`,
+          `Pesanan #${order.id.slice(0, 8).toUpperCase()} Sedang Disiapkan 🌿`,
+          `Pesanan ${orderedItems} barang senilai ${formatRupiah(orderedTotal)} sedang kami proses.`,
           5,
-          { screen: '/', orderId: order.id }
+          { screen: '/', orderId: order.id },
         );
       }
       await triggerSuccessHaptic();
+      clearCart();
+      router.replace('/');
       Alert.alert(
-        'Pesanan tersimpan',
-        `Pesanan #${order.id.slice(0, 8).toUpperCase()} berhasil disimpan ke database cloud.`,
-        [{
-          text: 'Lihat pesanan',
-          onPress: () => {
-            clearCart();
-            router.replace('/');
-          },
-        }],
+        'Pesanan Berhasil Dibuat',
+        `Pesanan #${order.id.slice(0, 8).toUpperCase()} senilai ${formatRupiah(orderedTotal)} sudah kami terima dan akan segera diproses.`,
       );
     } catch (requestError: unknown) {
       Alert.alert(
-        'Pesanan gagal disimpan',
-        requestError instanceof Error ? requestError.message : 'Periksa koneksi Supabase dan coba lagi.',
+        'Pesanan gagal dibuat',
+        requestError instanceof Error ? requestError.message : 'Periksa koneksi internet lalu coba lagi.',
       );
     } finally {
       setSubmitting(false);
@@ -88,24 +93,31 @@ export default function CheckoutScreen() {
   if (items.length === 0) {
     return (
       <View style={[styles.screen, styles.content]}>
-        <Text style={styles.pageTitle}>Belum ada pesanan</Text>
-        <Text style={styles.muted}>Tambahkan produk ke keranjang sebelum checkout.</Text>
+        <Text style={styles.pageTitle}>Keranjang masih kosong</Text>
+        <Text style={styles.muted}>Tambahkan produk ke keranjang sebelum melakukan checkout.</Text>
         <Pressable style={styles.primaryButton} onPress={() => router.replace('/')}>
-          <Text style={styles.primaryButtonText}>Kembali ke katalog</Text>
+          <Text style={styles.primaryButtonText}>Kembali ke Katalog</Text>
         </Pressable>
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.pageTitle}>Konfirmasi pesanan</Text>
-      <Text style={styles.muted}>Pesanan akan disimpan di Supabase dan hanya dapat dibaca oleh akun pemiliknya.</Text>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Text style={styles.pageTitle}>Konfirmasi Pesanan</Text>
+      <Text style={styles.muted}>Periksa kembali alamat dan metode pembayaran sebelum memesan.</Text>
+
       <View style={styles.panel}>
-        <Text style={{ color: COLORS.text, fontWeight: '800', marginBottom: 8 }}>Nama penerima</Text>
-        <TextInput value={buyerName} onChangeText={setBuyerName} placeholder="Masukkan nama" placeholderTextColor="#87938A" style={styles.search} />
+        <Text style={{ color: COLORS.text, fontWeight: '800', marginBottom: 8 }}>Nama Penerima</Text>
+        <TextInput
+          value={buyerName}
+          onChangeText={setBuyerName}
+          placeholder="Masukkan nama penerima"
+          placeholderTextColor="#87938A"
+          style={styles.search}
+        />
         <View style={[styles.row, { marginBottom: 8 }]}>
-          <Text style={{ color: COLORS.text, fontWeight: '800' }}>Alamat pengiriman</Text>
+          <Text style={{ color: COLORS.text, fontWeight: '800' }}>Alamat Pengiriman</Text>
           <Pressable
             onPress={() => {
               void triggerLightHaptic();
@@ -115,24 +127,75 @@ export default function CheckoutScreen() {
             <Text style={{ color: COLORS.green, fontWeight: '800', fontSize: 12 }}>📍 Ambil dari GPS</Text>
           </Pressable>
         </View>
-        <TextInput value={address} onChangeText={setAddress} placeholder="Desa/kecamatan/kota" placeholderTextColor="#87938A" multiline numberOfLines={3} textAlignVertical="top" style={[styles.search, { minHeight: 85 }]} />
-        <Text style={{ color: COLORS.text, fontWeight: '800', marginBottom: 8 }}>Metode pembayaran</Text>
-        {(['Transfer bank', 'COD (simulasi)'] as const).map(method => (
-          <Pressable key={method} onPress={() => setPaymentMethod(method)} style={[styles.row, { padding: 12, borderRadius: 11, borderWidth: 1, borderColor: paymentMethod === method ? COLORS.green : COLORS.border, marginBottom: 8, backgroundColor: paymentMethod === method ? '#F0F7F1' : COLORS.white }]}>
-            <Text style={{ color: COLORS.text }}>{method}</Text>
-            <Text style={{ color: COLORS.green, fontWeight: '800' }}>{paymentMethod === method ? '●' : '○'}</Text>
-          </Pressable>
-        ))}
+        <TextInput
+          value={address}
+          onChangeText={setAddress}
+          placeholder="Tulis alamat lengkap: desa, kecamatan, kota"
+          placeholderTextColor="#87938A"
+          multiline
+          numberOfLines={3}
+          textAlignVertical="top"
+          style={[styles.search, { minHeight: 85 }]}
+        />
+
+        <Text style={{ color: COLORS.text, fontWeight: '800', marginTop: 4, marginBottom: 8 }}>Metode Pembayaran</Text>
+        {PAYMENT_METHODS.map(method => {
+          const active = paymentMethod === method.value;
+          return (
+            <Pressable
+              key={method.value}
+              onPress={() => setPaymentMethod(method.value)}
+              style={[
+                styles.row,
+                {
+                  padding: 12,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: active ? COLORS.green : COLORS.border,
+                  marginBottom: 8,
+                  backgroundColor: active ? '#F0F7F1' : COLORS.white,
+                },
+              ]}
+            >
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13 }}>{method.value}</Text>
+                <Text style={{ color: COLORS.muted, fontSize: 11, marginTop: 2 }}>{method.desc}</Text>
+              </View>
+              <Text style={{ color: COLORS.green, fontWeight: '800', fontSize: 16 }}>{active ? '●' : '○'}</Text>
+            </Pressable>
+          );
+        })}
       </View>
+
       <View style={styles.panel}>
-        <View style={styles.row}><Text style={styles.muted}>Total produk ({totalItems} barang)</Text><Text style={{ color: COLORS.text, fontWeight: '700' }}>{formatRupiah(totalPrice)}</Text></View>
+        <Text style={{ color: COLORS.text, fontWeight: '800', marginBottom: 10 }}>Ringkasan Pesanan</Text>
+        {items.map(item => (
+          <View key={item.product.id} style={[styles.row, { marginBottom: 7 }]}>
+            <Text style={{ color: COLORS.text, fontSize: 12.5, flex: 1, paddingRight: 8 }}>
+              {item.product.name} ×{item.quantity}
+            </Text>
+            <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 12.5 }}>
+              {formatRupiah(item.product.price * item.quantity)}
+            </Text>
+          </View>
+        ))}
         <View style={styles.divider} />
-        <Text style={{ color: COLORS.greenDark, fontWeight: '800', fontSize: 18 }}>Total: {formatRupiah(totalPrice)}</Text>
+        <View style={styles.row}>
+          <Text style={styles.muted}>Total produk ({totalItems} barang)</Text>
+          <Text style={{ color: COLORS.greenDark, fontWeight: '800', fontSize: 18 }}>{formatRupiah(totalPrice)}</Text>
+        </View>
       </View>
-      <Pressable disabled={submitting} onPress={() => void submitOrder()} style={[styles.primaryButton, { opacity: submitting ? 0.65 : 1 }]}>
-        {submitting ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.primaryButtonText}>Simpan pesanan ke Supabase</Text>}
+
+      <Pressable
+        disabled={submitting}
+        onPress={() => void submitOrder()}
+        style={[styles.primaryButton, { opacity: submitting ? 0.65 : 1 }]}
+      >
+        {submitting ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.primaryButtonText}>Buat Pesanan</Text>}
       </Pressable>
-      <Text style={styles.footerNote}>Pembayaran tetap simulasi. Data pesanan tersimpan di database cloud, tetapi aplikasi tidak memproses transaksi keuangan nyata.</Text>
+      <Text style={styles.footerNote}>
+        Dengan membuat pesanan, kamu menyetujui ketentuan layanan AgrobioStore.
+      </Text>
     </ScrollView>
   );
 }

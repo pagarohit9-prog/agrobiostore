@@ -1,21 +1,3 @@
-/*
-==================================================
-TABLE OF CONTENTS
-1.1 IMPORTS SECTION
-1.2 EXPORT DEFAULT FUNCTION
-    2.1 STATE & HOOK SECTION
-    2.2 FUNCTION SECTION
-    2.3 MAIN RENDER SECTION
-        3.1 MAIN SCROLL CONTAINER
-        4.1 PAGE HEADER
-        4.2 NETWORK DIAGNOSTICS CARD (EXPO-NETWORK)
-        4.3 HAPTIC FEEDBACK TEST CARD (EXPO-HAPTICS)
-        4.4 NATIVE DEVICE FEATURES MENU
-1.3 STYLESHEET SECTION (SHARED + LOCAL)
-==================================================
-*/
-
-// 1.1 IMPORTS SECTION
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -25,150 +7,151 @@ import {
   formatNetworkTypeLabel,
   readNetworkDiagnostics,
   triggerLightHaptic,
-  triggerSuccessHaptic,
 } from '@/services/deviceFeedbackService';
 import type { NetworkDiagnostics } from '@/types/device';
 
-// 1.2 EXPORT DEFAULT FUNCTION
+const MENU_ITEMS = [
+  {
+    icon: '📍',
+    title: 'Lokasi Lahan',
+    desc: 'Ambil titik GPS lahan untuk alamat pengiriman.',
+    route: '/device-location',
+  },
+  {
+    icon: '📷',
+    title: 'Kamera Tanaman',
+    desc: 'Dokumentasikan kondisi daun, tanah, atau hasil panen.',
+    route: '/device-camera',
+  },
+  {
+    icon: '📄',
+    title: 'Dokumen Pertanian',
+    desc: 'Simpan catatan budidaya atau bukti transfer.',
+    route: '/device-document',
+  },
+] as const;
+
 export default function DeviceHubScreen() {
-  // 2.1 STATE & HOOK SECTION
   const liveNetwork = Network.useNetworkState();
   const [diagnostics, setDiagnostics] = useState<NetworkDiagnostics | null>(null);
-  const [hapticMessage, setHapticMessage] = useState('Tekan tombol di bawah untuk menguji getaran taktil perangkat.');
-
-  // 2.2 FUNCTION SECTION
-  const refreshNetworkStatus = async () => {
-    await triggerLightHaptic();
-    const snapshot = await readNetworkDiagnostics();
-    setDiagnostics(snapshot);
-  };
-
-  const handleTestHaptic = async (mode: 'light' | 'success') => {
-    if (mode === 'light') {
-      await triggerLightHaptic();
-      setHapticMessage('Umpan balik haptic ringan (ImpactFeedbackStyle.Light) dijalankan.');
-    } else {
-      await triggerSuccessHaptic();
-      setHapticMessage('Umpan balik haptic sukses (NotificationFeedbackType.Success) dijalankan.');
-    }
-  };
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     void readNetworkDiagnostics().then(setDiagnostics).catch(() => undefined);
   }, []);
 
+  const refreshNetworkStatus = async () => {
+    await triggerLightHaptic();
+    setChecking(true);
+    try {
+      setDiagnostics(await readNetworkDiagnostics());
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const isConnected = diagnostics?.isConnected ?? liveNetwork.isConnected ?? false;
   const connectionType = diagnostics?.connectionType ?? formatNetworkTypeLabel(liveNetwork.type);
-  const internetReachable = diagnostics?.isInternetReachable ?? liveNetwork.isInternetReachable ?? false;
+  const internetReachable =
+    diagnostics?.isInternetReachable ?? liveNetwork.isInternetReachable ?? false;
 
-  // 2.3 MAIN RENDER SECTION
   return (
-    // 3.1 MAIN SCROLL CONTAINER
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {/* 4.1 PAGE HEADER */}
-      <Text style={styles.pageTitle}>Perangkat & Lahan</Text>
-      <Text style={styles.muted}>
-        Integrasi Native Device Access Modul 5 untuk membantu verifikasi lokasi lahan, foto kondisi tanaman, unggah dokumen, serta cek jaringan lapangan.
-      </Text>
+      <Text style={styles.pageTitle}>Perangkat &amp; Lahan</Text>
+      <Text style={styles.muted}>Alat bantu untuk aktivitas di lapangan — dari lokasi, kamera, hingga dokumen.</Text>
 
-      {/* 4.2 NETWORK DIAGNOSTICS CARD (EXPO-NETWORK) */}
       <View style={styles.panel}>
         <View style={styles.row}>
-          <Text style={localStyles.cardTitle}>📡 Status Jaringan Lapangan</Text>
-          <View style={styles.badgePill}>
-            <Text style={styles.badgePillText}>EXPO-NETWORK</Text>
+          <Text style={d.cardTitle}>📡 Status Jaringan</Text>
+          <View style={[d.statusPill, { backgroundColor: isConnected ? COLORS.greenLight : COLORS.redLight }]}>
+            <Text style={[d.statusPillText, { color: isConnected ? COLORS.greenDark : COLORS.red }]}>
+              {isConnected ? 'Terhubung' : 'Terputus'}
+            </Text>
           </View>
         </View>
-        <Text style={[styles.muted, { marginTop: 6 }]}>
-          Memeriksa konektivitas perangkat sebelum sinkronisasi pesanan cloud & cuaca.
-        </Text>
-
-        <View style={styles.monoBox}>
-          <Text style={styles.monoText}>Status Koneksi : {isConnected ? 'Terhubung' : 'Terputus'}</Text>
-          <Text style={styles.monoText}>Jenis Jaringan : {connectionType}</Text>
-          <Text style={styles.monoText}>Akses Internet : {internetReachable ? 'Tersedia' : 'Periksa Sinyal'}</Text>
-          {diagnostics ? <Text style={styles.monoText}>Dicek Pukul    : {diagnostics.checkedAt}</Text> : null}
+        <View style={d.infoBox}>
+          <View style={styles.row}>
+            <Text style={d.infoLabel}>Jenis Jaringan</Text>
+            <Text style={d.infoValue}>{connectionType}</Text>
+          </View>
+          <View style={[styles.row, { marginTop: 8 }]}>
+            <Text style={d.infoLabel}>Akses Internet</Text>
+            <Text style={d.infoValue}>{internetReachable ? 'Tersedia' : 'Terbatas'}</Text>
+          </View>
+          {diagnostics ? (
+            <View style={[styles.row, { marginTop: 8 }]}>
+              <Text style={d.infoLabel}>Terakhir Dicek</Text>
+              <Text style={d.infoValue}>{diagnostics.checkedAt}</Text>
+            </View>
+          ) : null}
         </View>
-
-        <Pressable onPress={() => void refreshNetworkStatus()} style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>Periksa Ulang Jaringan</Text>
+        <Pressable onPress={() => void refreshNetworkStatus()} style={styles.secondaryButton} disabled={checking}>
+          <Text style={styles.secondaryButtonText}>{checking ? 'Memeriksa...' : 'Periksa Ulang Jaringan'}</Text>
         </Pressable>
       </View>
 
-      {/* 4.3 HAPTIC FEEDBACK TEST CARD (EXPO-HAPTICS) */}
       <View style={styles.panel}>
-        <View style={styles.row}>
-          <Text style={localStyles.cardTitle}>📳 Umpan Balik Taktil</Text>
-          <View style={styles.badgePill}>
-            <Text style={styles.badgePillText}>EXPO-HAPTICS</Text>
-          </View>
-        </View>
-        <Text style={[styles.muted, { marginTop: 6 }]}>{hapticMessage}</Text>
-        <View style={localStyles.buttonRow}>
-          <Pressable onPress={() => void handleTestHaptic('light')} style={[styles.secondaryButton, localStyles.halfBtn]}>
-            <Text style={styles.secondaryButtonText}>Getar Ringan</Text>
-          </Pressable>
-          <Pressable onPress={() => void handleTestHaptic('success')} style={[styles.primaryButton, localStyles.halfBtn]}>
-            <Text style={styles.primaryButtonText}>Getar Sukses</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* 4.4 NATIVE DEVICE FEATURES MENU */}
-      <View style={styles.panel}>
-        <Text style={localStyles.cardTitle}>🧰 Fitur Sensor & Dokumen Native</Text>
-        <Text style={[styles.muted, { marginTop: 4, marginBottom: 4 }]}>
-          Pilih modul perangkat yang ingin dijalankan dan diuji pada perangkat fisik.
+        <Text style={d.cardTitle}>🧰 Menu Lahan</Text>
+        <Text style={[styles.muted, { marginTop: 4, marginBottom: 6 }]}>
+          Pilih fitur yang ingin kamu gunakan di lapangan.
         </Text>
-
-        <Pressable
-          onPress={() => {
-            void triggerLightHaptic();
-            router.push('/device-location');
-          }}
-          style={styles.primaryButton}
-        >
-          <Text style={styles.primaryButtonText}>📍 GPS Lokasi Lahan (expo-location)</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            void triggerLightHaptic();
-            router.push('/device-camera');
-          }}
-          style={styles.secondaryButton}
-        >
-          <Text style={styles.secondaryButtonText}>📷 Kamera Dokumentasi Tanaman (expo-camera)</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            void triggerLightHaptic();
-            router.push('/device-document');
-          }}
-          style={styles.secondaryButton}
-        >
-          <Text style={styles.secondaryButtonText}>📄 Pilih Dokumen / Bukti (expo-document-picker)</Text>
-        </Pressable>
+        {MENU_ITEMS.map(item => (
+          <Pressable
+            key={item.route}
+            onPress={() => {
+              void triggerLightHaptic();
+              router.push(item.route);
+            }}
+            style={d.menuItem}
+          >
+            <View style={d.menuIconBox}>
+              <Text style={d.menuIcon}>{item.icon}</Text>
+            </View>
+            <View style={{ flex: 1, paddingRight: 8 }}>
+              <Text style={d.menuTitle}>{item.title}</Text>
+              <Text style={d.menuDesc}>{item.desc}</Text>
+            </View>
+            <Text style={d.menuArrow}>›</Text>
+          </Pressable>
+        ))}
       </View>
     </ScrollView>
   );
 }
 
-// 1.3 STYLESHEET SECTION
-const localStyles = StyleSheet.create({
-  cardTitle: {
-    color: COLORS.text,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
-  },
-  halfBtn: {
-    flex: 1,
+const d = StyleSheet.create({
+  cardTitle: { color: COLORS.text, fontSize: 16, fontWeight: '800' },
+  statusPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  statusPillText: { fontSize: 10.5, fontWeight: '800' },
+  infoBox: {
+    backgroundColor: COLORS.cream,
+    borderRadius: 12,
+    padding: 12,
     marginTop: 10,
   },
+  infoLabel: { color: COLORS.muted, fontSize: 11.5 },
+  infoValue: { color: COLORS.text, fontSize: 12, fontWeight: '700' },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 9,
+    backgroundColor: COLORS.surface,
+  },
+  menuIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: COLORS.greenLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
+  menuIcon: { fontSize: 20 },
+  menuTitle: { color: COLORS.text, fontSize: 13.5, fontWeight: '800' },
+  menuDesc: { color: COLORS.muted, fontSize: 11, marginTop: 2, lineHeight: 16 },
+  menuArrow: { color: COLORS.muted, fontSize: 24, fontWeight: '300' },
 });

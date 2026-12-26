@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
-  ScrollView, Text, TextInput, View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { COLORS } from '@/constants/styles';
-import { useAuth } from '@/context/AuthContext';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 export default function LoginScreen() {
-  const { enterPreviewMode } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [callsign, setCallsign] = useState('');
@@ -22,7 +26,7 @@ export default function LoginScreen() {
     setSuccessMessage('');
 
     if (!supabase || !isSupabaseConfigured) {
-      setErrorMessage('Supabase belum dikonfigurasi. Isi EXPO_PUBLIC_SUPABASE_URL dan EXPO_PUBLIC_SUPABASE_ANON_KEY di file .env, lalu restart Expo.');
+      setErrorMessage('Layanan AgrobioStore sedang tidak dapat terhubung. Periksa koneksi internet lalu coba lagi.');
       return;
     }
 
@@ -34,7 +38,7 @@ export default function LoginScreen() {
       return;
     }
     if (isRegistering && cleanCallsign.length < 2) {
-      setErrorMessage('Nama petani minimal 2 karakter.');
+      setErrorMessage('Nama minimal 2 karakter.');
       return;
     }
     if (password.length < 6) {
@@ -53,9 +57,9 @@ export default function LoginScreen() {
         if (error) throw error;
 
         if (data.session) {
-          setSuccessMessage('Pendaftaran berhasil. Sesi AgrobioStore sudah aktif.');
+          setSuccessMessage('Akun berhasil dibuat. Selamat datang di AgrobioStore!');
         } else {
-          setSuccessMessage('Akun berhasil dibuat. Periksa email untuk verifikasi, atau nonaktifkan Confirm email pada pengaturan Auth Supabase untuk demo lab.');
+          setSuccessMessage('Akun berhasil dibuat. Silakan cek email untuk verifikasi, lalu masuk.');
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -65,14 +69,20 @@ export default function LoginScreen() {
         if (error) throw error;
       }
     } catch (requestError: unknown) {
-      setErrorMessage(requestError instanceof Error ? requestError.message : 'Autentikasi gagal. Periksa koneksi dan data akun.');
+      const raw = requestError instanceof Error ? requestError.message : 'Autentikasi gagal. Periksa kembali data akunmu.';
+      const friendly = raw.toLowerCase().includes('invalid login credentials')
+        ? 'Email atau kata sandi tidak sesuai.'
+        : raw.toLowerCase().includes('already registered')
+          ? 'Email ini sudah terdaftar. Silakan masuk.'
+          : raw;
+      setErrorMessage(friendly);
     } finally {
       setLoading(false);
     }
   };
 
   const inputStyle = {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
     borderWidth: 1,
     borderRadius: 12,
@@ -87,21 +97,34 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: COLORS.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 22 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: COLORS.greenDark, borderRadius: 24, padding: 23, marginBottom: 18 }}>
-          <Text style={{ color: '#BFE4CA', fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>AGROBIOSTORE</Text>
-          <Text style={{ color: COLORS.white, fontSize: 27, fontWeight: '900', marginTop: 10 }}>
-            {isRegistering ? 'Buat akun petani' : 'Selamat datang kembali'}
+        <View style={{ backgroundColor: COLORS.greenDark, borderRadius: 24, padding: 23, marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: COLORS.green, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 18 }}>🌿</Text>
+            </View>
+            <Text style={{ color: '#BFE4CA', fontSize: 12, fontWeight: '800', letterSpacing: 1.2 }}>AGROBIOSTORE</Text>
+          </View>
+          <Text style={{ color: COLORS.white, fontSize: 27, fontWeight: '900', marginTop: 14 }}>
+            {isRegistering ? 'Buat akun AgrobioStore' : 'Selamat datang kembali'}
           </Text>
           <Text style={{ color: '#E1F0E5', fontSize: 13, lineHeight: 20, marginTop: 8 }}>
-            {isRegistering ? 'Daftarkan akun untuk menyimpan dan memantau pesanan pertanian.' : 'Masuk untuk membuka katalog, fitur perangkat lapangan, dan notifikasi.'}
+            {isRegistering
+              ? 'Daftar untuk mulai berbelanja kebutuhan lahan dan memantau pesananmu.'
+              : 'Masuk untuk membuka katalog, info cuaca, fitur lahan, dan notifikasi.'}
           </Text>
         </View>
 
         <View style={{ backgroundColor: COLORS.white, borderRadius: 20, borderWidth: 1, borderColor: COLORS.border, padding: 18 }}>
           {isRegistering ? (
             <>
-              <Text style={{ color: COLORS.text, fontWeight: '700' }}>Nama panggilan / nama petani</Text>
-              <TextInput value={callsign} onChangeText={setCallsign} placeholder="Contoh: PetaniMakmur" autoCapitalize="words" style={inputStyle} />
+              <Text style={{ color: COLORS.text, fontWeight: '700' }}>Nama lengkap</Text>
+              <TextInput
+                value={callsign}
+                onChangeText={setCallsign}
+                placeholder="Contoh: Budi Santoso"
+                autoCapitalize="words"
+                style={inputStyle}
+              />
             </>
           ) : null}
 
@@ -140,40 +163,32 @@ export default function LoginScreen() {
             </View>
           ) : null}
 
-          {!isSupabaseConfigured ? (
-            <View style={{ backgroundColor: COLORS.goldLight, borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#F3DFBA' }}>
-              <Text style={{ color: '#80551F', fontSize: 12, lineHeight: 18 }}>
-                Koneksi cloud Supabase belum aktif (.env belum dibuat). Isi URL dan anon key pada .env untuk login cloud, atau pilih peran pada Mode Preview Lokal untuk mencoba RBAC (Admin vs Petani). Data pesanan &amp; misi akan tersimpan permanen di AsyncStorage perangkat.
-              </Text>
-              <Pressable
-                onPress={() => enterPreviewMode('user')}
-                style={{ backgroundColor: COLORS.orange, borderRadius: 10, paddingVertical: 11, alignItems: 'center', marginTop: 10 }}
-              >
-                <Text style={{ color: COLORS.white, fontWeight: '800', fontSize: 13 }}>👨‍🌾 Masuk Preview sebagai Petani (User)</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => enterPreviewMode('admin')}
-                style={{ backgroundColor: COLORS.greenDark, borderRadius: 10, paddingVertical: 11, alignItems: 'center', marginTop: 8 }}
-              >
-                <Text style={{ color: COLORS.white, fontWeight: '800', fontSize: 13 }}>🛡️ Masuk Preview sebagai Admin</Text>
-              </Pressable>
-            </View>
-          ) : null}
-
           <Pressable
             onPress={() => void handleAuth()}
             disabled={loading}
-            style={{ backgroundColor: loading ? '#86A894' : COLORS.green, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 3 }}
+            style={{
+              backgroundColor: loading ? '#86A894' : COLORS.green,
+              borderRadius: 12,
+              paddingVertical: 14,
+              alignItems: 'center',
+              marginTop: 3,
+            }}
           >
-            {loading ? <ActivityIndicator color={COLORS.white} /> : (
-              <Text style={{ color: COLORS.white, fontWeight: '800' }}>
-                {isRegistering ? 'Daftar akun' : 'Masuk ke AgrobioStore'}
+            {loading ? (
+              <ActivityIndicator color={COLORS.white} />
+            ) : (
+              <Text style={{ color: COLORS.white, fontWeight: '800', fontSize: 14 }}>
+                {isRegistering ? 'Daftar Sekarang' : 'Masuk ke AgrobioStore'}
               </Text>
             )}
           </Pressable>
 
           <Pressable
-            onPress={() => { setIsRegistering(value => !value); setErrorMessage(''); setSuccessMessage(''); }}
+            onPress={() => {
+              setIsRegistering(value => !value);
+              setErrorMessage('');
+              setSuccessMessage('');
+            }}
             disabled={loading}
             style={{ paddingVertical: 14, alignItems: 'center' }}
           >
@@ -184,8 +199,7 @@ export default function LoginScreen() {
         </View>
 
         <Text style={{ color: COLORS.muted, textAlign: 'center', fontSize: 11, lineHeight: 17, marginTop: 16 }}>
-          Sesi login disimpan melalui Expo SecureStore pada perangkat Android/iOS. Kata sandi tidak disimpan secara manual oleh aplikasi.
-          {'\n'}Peran akun cloud (Admin/User) dibaca dari app_metadata.role yang hanya dapat diatur oleh server (lihat Supabase SQL Editor), bukan dari input pengguna.
+          Datamu tersimpan aman di akun AgrobioStore.
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

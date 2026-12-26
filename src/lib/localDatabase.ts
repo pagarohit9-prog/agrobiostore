@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const ORDERS_KEY_PREFIX = '@agrobiostore/orders/';
 export const MISSIONS_KEY_PREFIX = '@agrobiostore/missions/';
-export const PREVIEW_SESSION_KEY = '@agrobiostore/preview-session';
 
 // Antrean penulisan per key agar pembacaan setelah simpan selalu mendapatkan data terbaru.
 const pendingWrites = new Map<string, Promise<void>>();

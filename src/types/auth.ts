@@ -8,7 +8,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   admin: 'Mengelola seluruh pesanan masuk, memproses, menyelesaikan, atau membatalkan pesanan pelanggan.',
-  user: 'Berbelanja kebutuhan pertanian dan hanya mengelola pesanan serta misi miliknya sendiri.',
+  user: 'Berbelanja kebutuhan pertanian dan mengelola pesanan serta agenda perawatan lahannya sendiri.',
 };
 
 // Role Supabase diambil dari app_metadata (hanya dapat diubah oleh server/service role),

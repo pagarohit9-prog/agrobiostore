@@ -19,17 +19,15 @@ export default function AppLayout() {
         <Stack.Screen name="products/[id]" options={{ title: 'Detail Produk' }} />
         <Stack.Screen name="cart" options={{ title: 'Keranjang Belanja' }} />
         <Stack.Screen name="checkout/index" options={{ title: 'Konfirmasi Pesanan' }} />
-        <Stack.Screen name="weather" options={{ title: 'Info Cuaca Pertanian' }} />
-        <Stack.Screen name="katalog-database" options={{ title: 'Katalog Database' }} />
-        <Stack.Screen name="secure-vault" options={{ title: 'Demo Secure Storage' }} />
+        <Stack.Screen name="weather" options={{ title: 'Cuaca Lahan' }} />
         <Stack.Screen name="device-hub" options={{ title: 'Perangkat & Lahan' }} />
-        <Stack.Screen name="device-location" options={{ title: 'GPS Lokasi Lahan' }} />
+        <Stack.Screen name="device-location" options={{ title: 'Lokasi Lahan' }} />
         <Stack.Screen name="device-camera" options={{ title: 'Kamera Tanaman' }} />
         <Stack.Screen name="device-document" options={{ title: 'Dokumen Pertanian' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Pusat Notifikasi' }} />
-        {/* RBAC: route Panel Admin hanya terdaftar di navigator untuk peran Admin. */}
+        <Stack.Screen name="notifications" options={{ title: 'Notifikasi' }} />
+        {/* Halaman Dashboard Admin hanya tersedia untuk akun dengan peran Admin. */}
         <Stack.Protected guard={isAdmin}>
-          <Stack.Screen name="admin" options={{ title: 'Panel Admin · Manajemen Pesanan' }} />
+          <Stack.Screen name="admin" options={{ title: 'Dashboard Admin' }} />
         </Stack.Protected>
       </Stack>
     </CartProvider>

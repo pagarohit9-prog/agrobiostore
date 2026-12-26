@@ -2,20 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { COLORS, styles } from '@/constants/styles';
 import { getWeatherWithPromise } from '@/services/weatherService';
-import { WeatherInfo } from '@/types/weather';
+import type { WeatherInfo } from '@/types/weather';
 
 export default function WeatherScreen() {
   const [weather, setWeather] = useState<WeatherInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Custom async function pada halaman untuk mengatur proses loading dan error.
   const loadWeather = useCallback(async () => {
     setLoading(true);
     setError(null);
-
     try {
-      // await menunggu Promise selesai sebelum data ditampilkan.
       const result = await getWeatherWithPromise();
       setWeather(result);
     } catch (requestError: unknown) {
@@ -38,27 +35,29 @@ export default function WeatherScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.pageTitle}>Info Cuaca Pertanian</Text>
-      <Text style={styles.muted}>Data cuaca terkini dari API eksternal untuk membantu melihat kondisi umum di sekitar lokasi.</Text>
+      <Text style={styles.pageTitle}>Cuaca Lahan</Text>
+      <Text style={styles.muted}>Prakiraan cuaca terkini untuk membantu aktivitas pertanian di sekitar lahammu.</Text>
 
       {loading ? (
         <View style={[styles.panel, { alignItems: 'center', paddingVertical: 34 }]}>
           <ActivityIndicator size="large" color={COLORS.green} />
-          <Text style={[styles.muted, { marginTop: 12 }]}>Sedang mengambil data cuaca dari server...</Text>
+          <Text style={[styles.muted, { marginTop: 12 }]}>Mengambil data cuaca terkini...</Text>
         </View>
       ) : error ? (
         <View style={styles.panel}>
-          <Text style={{ fontSize: 30, marginBottom: 8 }}>⚠️</Text>
-          <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 16 }}>Data belum dapat ditampilkan</Text>
+          <Text style={{ fontSize: 30, marginBottom: 8 }}>☁️</Text>
+          <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 16 }}>Cuaca belum dapat ditampilkan</Text>
           <Text style={[styles.muted, { marginTop: 6 }]}>{error}</Text>
           <Pressable onPress={() => void loadWeather()} style={styles.primaryButton}>
-            <Text style={styles.primaryButtonText}>Coba lagi</Text>
+            <Text style={styles.primaryButtonText}>Coba Lagi</Text>
           </Pressable>
         </View>
       ) : weather ? (
         <>
           <View style={[styles.panel, { marginTop: 16, backgroundColor: COLORS.greenDark, borderColor: COLORS.greenDark, padding: 20 }]}>
-            <Text style={{ color: '#CDE8D3', fontWeight: '700', fontSize: 12 }}>KONDISI CUACA · {weather.location.toUpperCase()}</Text>
+            <Text style={{ color: '#CDE8D3', fontWeight: '700', fontSize: 12, letterSpacing: 0.5 }}>
+              CUACA SAAT INI · {weather.location.toUpperCase()}
+            </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
               <Text style={{ fontSize: 54 }}>{weather.icon}</Text>
               <View style={{ marginLeft: 14, flex: 1 }}>
@@ -66,10 +65,12 @@ export default function WeatherScreen() {
                 <Text style={{ color: '#E4F1E6', fontSize: 14 }}>{weather.condition}</Text>
               </View>
             </View>
-            <Text style={{ color: '#E4F1E6', fontSize: 11, marginTop: 12 }}>Diperbarui: {weather.updatedAt.replace('T', ' pukul ')}</Text>
+            <Text style={{ color: '#E4F1E6', fontSize: 11, marginTop: 12 }}>
+              Diperbarui: {weather.updatedAt.replace('T', ' pukul ')}
+            </Text>
           </View>
 
-          <Text style={[styles.sectionTitle, { marginTop: 22 }]}>Rincian kondisi cuaca</Text>
+          <Text style={[styles.sectionTitle, { marginTop: 22 }]}>Rincian Kondisi Cuaca</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
             <Metric label="Terasa seperti" value={`${weather.feelsLike.toFixed(1)}°C`} />
             <Metric label="Kelembapan udara" value={`${weather.humidity}%`} />
@@ -78,21 +79,17 @@ export default function WeatherScreen() {
             <Metric label="Suhu maksimum hari ini" value={`${weather.maxTemperature.toFixed(1)}°C`} />
             <Metric label="Suhu minimum hari ini" value={`${weather.minTemperature.toFixed(1)}°C`} />
             <Metric label="Peluang hujan hari ini" value={`${weather.rainProbability}%`} />
-            <Metric label="Kode cuaca API" value={`${weather.weatherCode}`} />
+            <Metric label="Kondisi" value={weather.condition} />
           </View>
 
           <Pressable onPress={() => void loadWeather()} style={styles.primaryButton}>
-            <Text style={styles.primaryButtonText}>↻ Perbarui data cuaca</Text>
+            <Text style={styles.primaryButtonText}>↻ Perbarui Cuaca</Text>
           </Pressable>
-          <Text style={[styles.muted, { fontSize: 11, marginTop: 7 }]}>
-            Data mengikuti pembaruan dari server Open-Meteo. Jika server belum menyediakan
-            pengamatan baru, angka dan waktu pembaruan dapat tetap sama meskipun permintaan
-            dimuat ulang.
-          </Text>
           <View style={styles.panel}>
-            <Text style={{ color: COLORS.text, fontWeight: '800', marginBottom: 5 }}>Sumber data</Text>
-            <Text style={styles.muted}>Open-Meteo Forecast API · Data diambil langsung dari internet, bukan data yang ditulis tetap (hardcoded) di aplikasi.</Text>
-            <Text style={[styles.muted, { fontSize: 11, marginTop: 8 }]}>Informasi cuaca ini bersifat umum dan bukan pengganti pengamatan langsung di lahan.</Text>
+            <Text style={{ color: COLORS.text, fontWeight: '800', marginBottom: 5 }}>Sumber Data</Text>
+            <Text style={styles.muted}>
+              Data prakiraan diperbarui otomatis dari layanan cuaca Open-Meteo. Informasi ini bersifat umum; sesuaikan dengan pengamatan langsung di lahan.
+            </Text>
           </View>
         </>
       ) : null}
