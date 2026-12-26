@@ -2,6 +2,8 @@
 
 Aplikasi toko digital penyedia kebutuhan pertanian biosistem (*Benih, Pupuk, Alat, Biosistem*) berbasis **Expo SDK 58 + Expo Router + TypeScript**.
 
+Repositori GitHub: [github.com/pagarohit9-prog/agrobiostore](https://github.com/pagarohit9-prog/agrobiostore)
+
 ## Kesesuaian dengan UAP MOBILE
 
 | Kriteria UAP | Implementasi |
