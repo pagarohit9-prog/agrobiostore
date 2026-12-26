@@ -1,0 +1,81 @@
+PANDUAN DEMO MODUL 5 — AGROBIOSTORE
+Expo SDK 58 | Device Access terintegrasi
+
+PENTING
+Modul 5 TIDAK dibuat sebagai halaman atau kartu baru di Home. Materi Device Access dimasukkan ke dalam alur yang sudah ada, yaitu Misi Perawatan Pertanian.
+
+A. PERSIAPAN
+1. Ekstrak ZIP dan buka folder yang berisi package.json.
+2. Jalankan npm install.
+3. Jalankan:
+   npx expo install expo-location expo-document-picker expo-camera expo-haptics expo-file-system
+4. Salin .env.example menjadi .env, lalu isi URL dan anon/publishable key Supabase milik sendiri.
+5. Buka Supabase SQL Editor dan jalankan ulang supabase/schema.sql versi terbaru.
+   Script ini menambahkan kolom lokasi dan lampiran pada missions serta bucket privat mission-evidence.
+6. Jalankan:
+   npx expo-doctor
+   npx tsc --noEmit
+   npx expo start --go -c
+7. Uji menggunakan perangkat Android/iOS yang memiliki GPS dan kamera.
+
+B. ALUR DEMO DI APLIKASI
+1. Login dan masuk ke halaman utama AgrobioStore.
+2. Scroll ke bagian Misi Perawatan Pertanian yang memang sudah menjadi fitur aplikasi.
+3. Isi judul kegiatan, misalnya: Memeriksa kondisi tanaman cabai.
+4. Tekan Tandai lokasi.
+   - Sistem meminta izin foreground location.
+   - Setelah izin diberikan, aplikasi mengambil koordinat GPS.
+   - reverseGeocodeAsync mencoba menampilkan nama tempat/alamat.
+5. Tekan Foto tanaman.
+   - Berikan izin kamera jika diminta.
+   - CameraView tampil di dalam formulir misi.
+   - Ganti kamera untuk berpindah antara kamera belakang dan depan.
+   - Ambil foto setelah status kamera siap.
+6. Tekan Lampirkan dokumen.
+   - Pilih dokumen pendukung kegiatan.
+   - Jika pemilih file dibatalkan, state dokumen sebelumnya tidak berubah.
+7. Tekan Tambahkan misi.
+   - Lokasi dan metadata disimpan pada tabel missions.
+   - Foto dan dokumen diunggah ke bucket Storage privat mission-evidence.
+   - Agenda yang tersimpan menampilkan lokasi, pratinjau foto, dan tautan dokumen.
+8. Tunjukkan bahwa katalog, cuaca, keranjang, pesanan cloud, dan Secure Storage tetap tersedia.
+
+C. MATERI YANG PERLU DIJELASKAN
+1. Location: requestForegroundPermissionsAsync, getCurrentPositionAsync, reverseGeocodeAsync.
+2. Document Picker: DocumentPickerResult, canceled, assets[0], DocumentPickerAsset.
+3. Camera: useCameraPermissions, permission.granted, CameraView, facing, onCameraReady, takePictureAsync.
+4. Library tambahan: Expo Haptics untuk feedback interaksi.
+5. File upload: Expo FileSystem File.arrayBuffer dan Supabase Storage upload.
+6. Keamanan: bucket privat, signed URL sementara, RLS tabel missions, Storage policy berdasarkan auth.uid().
+
+D. PERTANYAAN ASISTEN YANG MUNGKIN MUNCUL
+Q: Mengapa fitur Device Access tidak dibuat sebagai menu baru?
+A: Karena kebutuhan aplikasi AgrobioStore adalah mendokumentasikan kegiatan perawatan. Lokasi, foto, dan dokumen lebih sesuai dimasukkan ke formulir Misi Perawatan Pertanian yang sudah ada.
+
+Q: Apa yang terjadi jika permission lokasi ditolak?
+A: Fungsi berhenti dan aplikasi menampilkan pesan bahwa izin diperlukan. Aplikasi tidak memaksakan akses lokasi.
+
+Q: Apa perbedaan canceled dan success pada Document Picker?
+A: Canceled berarti pengguna membatalkan pemilihan. Success memiliki assets yang berisi file terpilih.
+
+Q: Mengapa menggunakan assets[0]?
+A: Karena opsi multiple bernilai false sehingga hanya satu dokumen dipilih.
+
+Q: Mengapa CameraView perlu ukuran?
+A: Komponen membutuhkan ruang layout untuk menampilkan preview. Di sini container diberi tinggi dan CameraView menggunakan flex: 1.
+
+Q: Apa fungsi onCameraReady?
+A: Menandai bahwa preview kamera siap sehingga tombol pengambilan foto dapat diaktifkan.
+
+Q: Library Expo lain apa yang digunakan?
+A: Expo Haptics untuk memberikan respons getaran saat interaksi.
+
+Q: Di mana file foto dan dokumen disimpan?
+A: Pada bucket Supabase Storage privat mission-evidence. Tabel missions hanya menyimpan path dan metadata file.
+
+E. CATATAN
+- File .env tidak disertakan; gunakan credential Supabase milik sendiri.
+- Database Modul 4 yang sudah ada perlu menjalankan ulang schema.sql versi terbaru agar kolom dan bucket Modul 5 dibuat.
+- Jangan memakai service_role key di aplikasi mobile.
+- Perangkat harus memberikan izin lokasi/kamera agar fitur terkait bisa diuji.
+- Expo Go yang digunakan harus kompatibel dengan SDK 58.

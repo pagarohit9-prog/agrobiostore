@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "AgrobioStore",
+    "slug": "agrobiostore-demo",
+    "extra": {
+      "eas": {
+        "projectId": "ISI_EAS_PROJECT_ID_ANDA"
+      }
+    },
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "agrobiostore",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan AgrobioStore mencatat lokasi kegiatan perawatan pertanian."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan AgrobioStore mengambil foto kondisi tanaman untuk dokumentasi kegiatan."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "android": {
+      "package": "com.agrobiostore.demo"
+    },
+    "ios": {
+      "bundleIdentifier": "com.agrobiostore.demo"
+    }
+  }
+}

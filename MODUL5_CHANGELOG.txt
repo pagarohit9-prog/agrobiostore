@@ -1,0 +1,23 @@
+AGROBIOSTORE — CHANGELOG MODUL 5 TERINTEGRASI
+
+Perubahan utama:
+1. Tidak menambahkan kartu/menu “Device Access · Modul 5” pada Home.
+2. Tidak membuat route/halaman device-access terpisah.
+3. Location/GPS diintegrasikan ke formulir Misi Perawatan Pertanian untuk menandai lokasi kegiatan.
+4. Camera diintegrasikan ke formulir yang sama untuk mengambil foto kondisi tanaman; mendukung switch kamera depan/belakang.
+5. Document Picker diintegrasikan ke formulir yang sama untuk melampirkan dokumen pendukung kegiatan.
+6. Expo Haptics digunakan sebagai library Expo Device Access tambahan.
+7. Expo FileSystem digunakan untuk membaca file sebelum diunggah.
+8. Foto dan dokumen diunggah ke bucket Supabase Storage privat mission-evidence.
+9. Kolom lokasi dan metadata bukti kegiatan ditambahkan ke tabel missions dengan ALTER TABLE ADD COLUMN IF NOT EXISTS.
+10. Storage policies membatasi akses file berdasarkan auth.uid().
+11. Fitur lama Modul 1–4 dipertahankan: autentikasi, SecureStore, katalog, keranjang, checkout, cuaca, pesanan cloud, dan CRUD misi.
+
+File penting:
+- src/app/(app)/index.tsx: integrasi Location, Camera, Document Picker, dan Haptics pada Misi Perawatan Pertanian.
+- src/services/missionService.ts: upload file ke Supabase Storage, signed URL, CRUD misi.
+- src/types/mission.ts: tipe agenda dan bukti kegiatan.
+- supabase/schema.sql: kolom tambahan, bucket privat, dan Storage policies.
+- app.json: konfigurasi pesan permission kamera dan lokasi.
+- package.json: dependency Expo Modul 5.
+- docs/AgrobioStore_Modul5_Terintegrasi_Dokumentasi.pdf: dokumentasi alur kode 6 halaman.

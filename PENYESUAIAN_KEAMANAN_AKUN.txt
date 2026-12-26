@@ -1,0 +1,13 @@
+PENYESUAIAN FITUR KEAMANAN AKUN AGROBIOSTORE
+
+Perubahan:
+1. Tombol Uji Penyimpanan Aman pada halaman utama diganti menjadi kartu ringkas Keamanan Akun.
+2. Halaman penyimpanan aman disesuaikan menjadi ringkasan keamanan sesi akun AgrobioStore.
+3. Pemeriksaan sesi menggunakan Supabase Auth tanpa menampilkan access token atau refresh token.
+4. Pada Android/iOS, tersedia tes SecureStore dengan alur simpan, baca, dan hapus data sementara. Tes tidak mengubah sesi login asli.
+5. Pada browser, aplikasi menjelaskan bahwa fallback penyimpanan hanya berada di memori browser dan bukan bukti SecureStore terenkripsi.
+6. Data pesanan dan produk tetap berada di Supabase; SecureStore digunakan untuk penyimpanan sesi autentikasi pada perangkat native.
+
+Catatan pengujian:
+- Belum dilakukan build atau uji langsung di perangkat pada lingkungan ini.
+- Untuk demonstrasi SecureStore, jalankan aplikasi pada perangkat Android/iOS, bukan hanya localhost di browser.

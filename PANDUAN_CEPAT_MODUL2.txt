@@ -1,0 +1,54 @@
+AGROBIOSTORE - PANDUAN SINGKAT WINDOWS (VS CODE + EXPO GO + GITHUB)
+
+A. KEAMANAN / REPOSITORY
+1. Simpan ZIP ini di luar repository lalu ekstrak.
+2. Di VS Code terminal PowerShell, buka folder repository AgrobiosiStore yang berisi folder .git.
+   Jika belum ada, clone dulu: git clone <URL HTTPS dari tombol Code GitHub>
+3. Pastikan sudah di repository yang benar: git status
+4. Buat branch backup lokal sebelum ubah: git branch backup-sebelum-modul2
+5. Pastikan git status awal clean. Jangan timpa perubahan teman yang belum ter-commit.
+
+B. SALIN FILE
+6. Setelah memastikan backup, hapus folder LAMA src/app (bukan folder src lengkap)
+   supaya tidak ada route bawaan/tab lama. Hapus juga folder root app jika ada.
+7. Copy isi folder ZIP INI (src/, package.json, app.json, tsconfig.json,
+   .gitignore, README.md) ke root repository GitHub. Pilih replace/merge.
+8. Pastikan src/app/_layout.tsx menjadi root layout, sedangkan halaman toko berada di
+   src/app/(app)/index.tsx, cart.tsx, products/[id].tsx, dan checkout/index.tsx.
+   Route group (app) digunakan agar halaman toko dapat dilindungi autentikasi Modul 4.
+   Jangan menyalin folder pembungkus AgrobioStore_Modul2_Siap_Update sebagai subfolder.
+
+C. INSTALL DAN COBA DI HP
+9. Terminal di root repository (ada package.json):
+   node -v
+   npm -v
+   npm install
+   npx expo-doctor
+   npx tsc --noEmit
+   npx expo start --go -c
+10. HP: instal/buka Expo Go; laptop dan HP satu Wi-Fi; scan QR dari Expo Go.
+11. Jika QR tidak bisa konek, hentikan Metro dengan Ctrl+C lalu:
+    npx expo start --go --tunnel -c
+    (Expo dapat meminta pemasangan paket @expo/ngrok; butuh internet.)
+12. Tes katalog -> detail -> + keranjang -> ubah qty -> checkout -> kembali.
+   Setelah Modul 4 ditambahkan, isi .env dan jalankan SQL Supabase sesuai
+   PANDUAN_DEMO_MODUL4.txt sebelum menguji halaman toko.
+
+D. PUSH GITHUB (setelah tes dan saat diperbolehkan)
+13. git status
+    git add -A
+    git commit -m "Modul 4: AgrobioStore autentikasi dan database cloud"
+    git push origin main
+    Jika branch saat ini bukan main, gunakan nama branch yang benar
+    atau push lewat Pull Request. Jangan gunakan --force.
+
+E. JIKA ADA ERROR
+- 'node not recognized': instal Node.js LTS dan restart VS Code.
+- 'ERESOLVE' atau 'ETARGET': kirim layar error npm install; jangan gunakan --force.
+- 'Unable to resolve': cek file src/app, dependencies, lalu restart Expo -c.
+- 'Route conflict': pastikan tak ada dua folder app dan src/app bersamaan.
+- Expo Go SDK incompatible: pastikan SDK Expo Go kompatibel dengan project;
+  lakukan npx expo install --fix, lalu kirim error detailnya.
+
+PENTING: ZIP Modul 4 perlu diuji pada laptop/HP setelah dependency terpasang dan
+credential Supabase diisi. Jangan push file .env ke GitHub.

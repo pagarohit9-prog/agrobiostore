@@ -1,0 +1,96 @@
+AGROBIOSTORE — PANDUAN DEMO MODUL 3
+Pemrograman Asynchronous & API Call
+Versi project: Expo SDK 58
+
+A. CARA MENJALANKAN DEMO
+1. Ekstrak ZIP ini ke folder baru.
+2. Buka folder AgrobioStore_Modul3_Demo_SDK58_Final di VS Code.
+3. Pastikan package.json terlihat langsung di folder yang dibuka.
+4. Pastikan laptop dan HP terhubung ke internet dan berada pada jaringan yang dapat saling terhubung.
+5. Periksa Node.js dengan: node -v (project memerlukan Node.js >= 22.13.0).
+6. Jalankan: npm install
+7. Setelah instalasi berhasil, jalankan: npx expo-doctor
+8. Jalankan: npx expo start --go -c
+9. Pindai QR code menggunakan Expo Go yang mendukung SDK 58.
+10. Pada halaman utama, tekan kartu "Info Cuaca Pertanian".
+11. Tunggu indikator loading, amati data cuaca, lalu tekan "Perbarui data cuaca".
+12. Jika internet terputus, aplikasi akan menampilkan pesan error dan tombol "Coba lagi".
+
+PENTING:
+- Dependency sudah diselaraskan untuk Expo SDK 58 berdasarkan daftar versi kompatibilitas yang muncul pada laptop.
+- Jangan jalankan npx expo install --fix lagi sebelum demo karena paket pada package.json sudah disesuaikan.
+- Jangan gunakan npm install --force, --legacy-peer-deps, atau npm audit fix --force sebagai solusi awal.
+- ZIP ini tidak menyertakan node_modules. npm install akan memasang dependensi baru pada komputer.
+
+B. PEMETAAN KRITERIA PENILAIAN MODUL 3
+1. Mengambil data dari External API dan memasukkannya ke dalam Object menggunakan Interface (10%)
+   File: src/types/weather.ts dan src/services/weatherService.ts
+   - OpenMeteoResponse mendefinisikan bentuk data JSON yang diterima dari Open-Meteo.
+   - WeatherInfo mendefinisikan struktur Object yang digunakan aplikasi.
+   - getWeatherFromApi() mengambil respons API, membaca JSON, lalu memetakannya menjadi weatherObject bertipe WeatherInfo.
+
+2. Menggunakan Custom & Pre-built Async Function (10%)
+   - Pre-built function: fetch() untuk mengirim HTTP request ke Open-Meteo.
+   - Custom async function: getWeatherFromApi() untuk mengambil dan mengolah data API.
+   - Custom async function: loadWeather() pada src/app/(app)/weather.tsx untuk mengatur loading, data hasil, dan error.
+
+3. Menggunakan .then(), resolve(), dan reject() (10%)
+   File: src/services/weatherService.ts
+   - getWeatherWithPromise() membuat Promise baru.
+   - .then() menangani hasil getWeatherFromApi() ketika berhasil.
+   - resolve(weatherObject) meneruskan hasil yang berhasil.
+   - .catch() menangani kegagalan dan reject(error) meneruskan error.
+   - Pada weather.tsx, await menunggu Promise selesai sebelum hasil ditampilkan.
+
+4. Menjawab pertanyaan (15%)
+   Pahami arti API, endpoint, fetch(), JSON, asynchronous, Promise, async/await, .then(), resolve(), reject(), dan Interface.
+
+5. Menyelesaikan modifikasi kode (15%)
+   Pahami alur data dari WEATHER_API_URL → fetch() → JSON → weatherObject → state weather → tampilan.
+   Jika diminta menambah atau mengubah field, periksa Interface respons, pemetaan WeatherInfo, dan komponen tampilan.
+
+C. URUTAN DEMO KODE
+1. Tunjukkan src/types/weather.ts:
+   - OpenMeteoResponse = bentuk data dari API.
+   - WeatherInfo = bentuk Object yang dipakai aplikasi.
+2. Tunjukkan src/services/weatherService.ts:
+   - WEATHER_API_URL = endpoint Open-Meteo untuk koordinat Malang.
+   - describeWeather() = menerjemahkan weather_code menjadi kondisi dan ikon.
+   - getWeatherFromApi() = custom async function.
+   - fetch() = fungsi bawaan untuk HTTP request.
+   - response.ok = pemeriksaan status HTTP.
+   - response.json() = membaca body respons menjadi JSON.
+   - weatherObject = Object yang mengikuti Interface WeatherInfo.
+   - getWeatherWithPromise() = demonstrasi new Promise, .then(), resolve(), .catch(), dan reject().
+3. Tunjukkan src/app/(app)/weather.tsx:
+   - loadWeather() = custom async function di halaman.
+   - useState = menyimpan weather, loading, dan error.
+   - try/catch/finally = mengatur sukses, kegagalan, dan akhir proses.
+   - useEffect = mengambil data ketika halaman dibuka.
+   - Tombol refresh = memanggil loadWeather() kembali.
+4. Jalankan fitur di Expo Go dan tunjukkan loading, hasil data, dan tombol refresh.
+
+D. PENJELASAN SINGKAT JIKA DITANYA
+- API: antarmuka agar aplikasi dapat berkomunikasi dan bertukar data dengan server.
+- Endpoint: alamat URL tujuan request API.
+- fetch(): fungsi bawaan JavaScript untuk melakukan HTTP request.
+- async: menandai fungsi asynchronous dan membuat fungsi mengembalikan Promise.
+- await: menunggu Promise selesai di dalam fungsi async.
+- Promise: representasi hasil proses asynchronous; statusnya pending, fulfilled, atau rejected.
+- .then(): menangani hasil Promise yang berhasil.
+- resolve(): menyelesaikan Promise dengan hasil sukses.
+- reject(): menyelesaikan Promise dengan alasan kegagalan.
+- .catch(): menangani error atau Promise yang rejected.
+- Interface: menentukan struktur dan tipe properti Object pada TypeScript.
+- OpenMeteoResponse dan WeatherInfo berbeda: yang pertama menggambarkan respons API, yang kedua struktur data olahan yang dipakai aplikasi.
+
+E. JIKA DATA CUACA TIDAK BERUBAH SETELAH REFRESH
+Tombol refresh tetap memanggil loadWeather() dan mengirim request API kembali. Namun, Open-Meteo dapat mengembalikan waktu pengamatan serta nilai yang sama jika belum ada pembaruan data baru di server. Kolom "Diperbarui" berasal dari waktu data current.time dari API, bukan waktu tombol ditekan. Jadi nilai yang sama tidak otomatis berarti tombol tidak bekerja.
+
+F. FILE UTAMA
+- src/types/weather.ts
+- src/services/weatherService.ts
+- src/app/(app)/weather.tsx
+- src/app/(app)/index.tsx (kartu pintasan cuaca)
+- src/app/(app)/_layout.tsx (route halaman cuaca)
+- package.json (versi dependency Expo SDK 58)

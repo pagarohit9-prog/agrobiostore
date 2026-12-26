@@ -1,0 +1,161 @@
+AGROBIOSTORE — PANDUAN DEMO MODUL 4
+Database & Autentikasi | Expo SDK 58
+
+A. PERSIAPAN PROJECT
+1. Ekstrak ZIP dan buka folder yang langsung berisi package.json.
+2. Pastikan Node.js >= 22.13.0.
+3. Jalankan npm install.
+4. Jalankan npx expo install expo-secure-store.
+   react-native-url-polyfill sudah tercantum pada package.json dan diimpor di lib/supabase.ts.
+5. Salin .env.example menjadi .env.
+6. Isi:
+   EXPO_PUBLIC_SUPABASE_URL=https://PROJECT_REF.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=ANON_ATAU_PUBLISHABLE_KEY
+7. Ambil credential dari project Supabase milik sendiri. Jangan meminta AI membuat credential dan jangan gunakan service_role key.
+8. Restart Metro setelah mengubah .env.
+
+B. SETUP SUPABASE
+1. Buat project di Supabase.
+2. Ambil Project URL dan anon/publishable key.
+3. Buka Authentication > Providers > Email.
+4. Untuk demo lab agar akun baru dapat langsung login, nonaktifkan Confirm email. Jika tetap aktif, pengguna harus memverifikasi email.
+5. Buka SQL Editor > New query.
+6. Salin seluruh file supabase/schema.sql dan klik Run.
+7. Pastikan tabel public.orders dan public.missions tersedia.
+8. Pastikan Row Level Security (RLS) aktif pada kedua tabel dan policies SELECT, INSERT, UPDATE, DELETE tersedia.
+
+C. CARA MENJALANKAN
+1. Jalankan npx expo-doctor.
+2. Jalankan npx tsc --noEmit.
+3. Jalankan npx expo start --go -c.
+4. Pindai QR menggunakan Expo Go yang kompatibel dengan SDK 58.
+
+D. URUTAN DEMO SESUAI CODELAB 1–5
+
+1. CODELAB 1 — SECURE TOKEN STORAGE
+   File:
+   - src/lib/supabase.ts
+   - src/app/(app)/secure-vault.tsx
+
+   Demo:
+   a. Login ke AgrobioStore.
+   b. Tekan Demo Secure Storage pada halaman utama.
+   c. Tekan Simpan Token.
+   d. Tekan Muat Token dan tunjukkan token demo terbaca.
+   e. Tekan Hapus Token dan tunjukkan token terhapus.
+
+   Penjelasan:
+   - SecureStore.setItemAsync() menyimpan token.
+   - SecureStore.getItemAsync() membaca token.
+   - SecureStore.deleteItemAsync() menghapus token.
+   - Adapter Supabase memakai SecureStore untuk menyimpan sesi login.
+   - Token demo menggunakan key terpisah agar tidak menimpa token sesi Supabase.
+   - Tidak ada kata sandi yang disimpan manual.
+
+2. CODELAB 2 — SUPABASE CLIENT & CLOUD CONNECTION
+   File: src/lib/supabase.ts
+
+   Penjelasan:
+   - createClient() membuat singleton Supabase client.
+   - URL dan anon key berasal dari environment variable .env.
+   - Tidak ada URL atau key yang di-hardcode dalam source code.
+   - SecureStore menjadi storage adapter untuk sesi Supabase.
+   - Bagian Pesanan Saya · Cloud memiliki tombol Periksa koneksi untuk menguji query database.
+
+3. CODELAB 3 — AUTHENTICATION
+   File: src/app/(auth)/login.tsx
+
+   Demo:
+   a. Tekan Belum punya akun? Daftar di sini.
+   b. Isi nama panggilan/callsign, email, dan password minimal 6 karakter.
+   c. Tekan Daftar akun.
+   d. Login menggunakan email dan password yang dibuat.
+   e. Uji password salah dan tunjukkan pesan error.
+   f. Periksa akun pada Supabase > Authentication > Users.
+
+   Penjelasan:
+   - Registrasi menggunakan supabase.auth.signUp().
+   - Login menggunakan supabase.auth.signInWithPassword().
+   - Logout menggunakan supabase.auth.signOut().
+   - Callsign disimpan sebagai user metadata.
+   - Email di-trim dan dinormalisasi ke huruf kecil.
+   - Loading state mencegah multiple submission.
+   - Password tidak disimpan sendiri oleh aplikasi.
+
+4. CODELAB 4 — AUTHCONTEXT & ROUTE GUARD
+   File:
+   - src/context/AuthContext.tsx
+   - src/app/_layout.tsx
+
+   Demo:
+   a. Logout dan buka ulang aplikasi. Pengguna diarahkan ke halaman login.
+   b. Login. Pengguna otomatis masuk ke halaman utama.
+   c. Tutup dan buka ulang aplikasi. Sesi dipulihkan tanpa login ulang.
+   d. Logout. Aplikasi otomatis kembali ke halaman login.
+
+   Penjelasan:
+   - AuthContext menyimpan status user dan session secara global.
+   - getSession() memulihkan sesi saat startup.
+   - onAuthStateChange() memantau SIGNED_IN, SIGNED_OUT, dan pembaruan token.
+   - isLoading mencegah halaman login muncul sesaat sebelum sesi selesai diperiksa.
+   - Route guard mengarahkan user yang belum login ke /(auth)/login dan user yang sudah login ke halaman utama.
+
+5. CODELAB 5 — CLOUD CRUD & RLS
+   File:
+   - src/app/(app)/index.tsx
+   - src/services/missionService.ts
+   - src/types/mission.ts
+   - supabase/schema.sql
+
+   Adaptasi tema:
+   Tabel missions tetap digunakan sesuai Codelab 5. Dalam AgrobioStore, data mission ditampilkan sebagai Misi Perawatan Pertanian, misalnya "Periksa kelembapan tanah" atau "Pemupukan tanaman".
+
+   Demo CRUD:
+   a. INSERT: masukkan judul agenda dan tekan Tambahkan misi.
+   b. SELECT: tunjukkan daftar misi yang diambil dari Supabase.
+   c. UPDATE: tekan Tandai selesai, lalu ubah kembali menjadi pending.
+   d. DELETE: hapus salah satu misi.
+   e. Pull-to-refresh: tarik halaman utama ke bawah.
+   f. Optimistic UI: perubahan tampil lebih dahulu; jika request gagal, data lokal dikembalikan (rollback).
+   g. Error/loading: tunjukkan indikator loading dan pesan error jika request gagal.
+
+   Demo RLS multi-akun:
+   a. Login akun A. Buat dua misi dan satu pesanan.
+   b. Logout.
+   c. Daftarkan/login akun B.
+   d. Pastikan akun B tidak melihat misi dan pesanan milik akun A.
+   e. Buat satu misi dengan akun B.
+   f. Logout dan login kembali sebagai akun A. Pastikan misi akun B tidak terlihat.
+   g. Periksa policies RLS pada Supabase. Setiap policy membatasi user_id dengan auth.uid().
+
+E. PETA FILE UNTUK PERTANYAAN ASISTEN
+- SecureStore: src/app/(app)/secure-vault.tsx dan src/lib/supabase.ts
+- Supabase singleton: src/lib/supabase.ts
+- Sign up/sign in: src/app/(auth)/login.tsx
+- AuthContext: src/context/AuthContext.tsx
+- Route guard: src/app/_layout.tsx
+- SELECT/INSERT/UPDATE/DELETE pesanan: src/services/orderService.ts
+- SELECT/INSERT/UPDATE/DELETE misi: src/services/missionService.ts
+- RLS: supabase/schema.sql
+- UI CRUD dan pull-to-refresh: src/app/(app)/index.tsx
+
+F. JAWABAN SINGKAT JIKA DITANYA
+- SecureStore: penyimpanan key-value terenkripsi untuk data sensitif pada perangkat.
+- AsyncStorage: penyimpanan key-value yang tidak terenkripsi; tidak digunakan untuk token autentikasi.
+- JWT: token yang membuktikan identitas pengguna saat mengakses layanan.
+- Access token: token sesi yang digunakan pada request terautentikasi.
+- Refresh token: token untuk memperbarui sesi tanpa login ulang.
+- Supabase: layanan backend dengan PostgreSQL, Auth, API, dan Realtime.
+- AuthContext: tempat status autentikasi global agar tidak diperiksa ulang di setiap halaman.
+- Route guard: mekanisme yang membatasi akses halaman berdasarkan status login.
+- RLS: aturan keamanan di database yang membatasi baris berdasarkan identitas pengguna.
+- auth.uid(): fungsi PostgreSQL Supabase untuk memperoleh ID user dari JWT aktif.
+- Optimistic UI: antarmuka diperbarui sebelum server merespons; jika gagal, lakukan rollback.
+- Multitenancy: data beberapa pengguna berada di database yang sama tetapi aksesnya terisolasi.
+
+G. CATATAN PENTING
+- Credential Supabase tidak disertakan di ZIP. Pengguna harus membuat project dan mengisi .env sendiri.
+- Nonaktifkan Confirm email hanya untuk demo lab jika ingin registrasi langsung login. Untuk produksi, aktifkan kembali verifikasi email.
+- Anon/publishable key boleh berada di aplikasi klien jika RLS dikonfigurasi benar. Jangan pernah menaruh service_role key di aplikasi mobile.
+- Demo Secure Vault memakai token dummy dan key terpisah. Token sesi asli dikelola Supabase melalui SecureStore adapter.
+- Data katalog/stok tetap simulasi lokal. Data pesanan dan misi menggunakan cloud.

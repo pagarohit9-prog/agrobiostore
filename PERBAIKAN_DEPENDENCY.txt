@@ -1,0 +1,57 @@
+PERBAIKAN DEPENDENCY AGROBIOSTORE MODUL 3 — FINAL EXPO SDK 58
+
+Versi ini disesuaikan dengan lingkungan terakhir yang digunakan pada laptop:
+- Node.js yang terlihat pada terminal: v26.10.0
+- Expo SDK: 58
+- Expo Router: 58.0.30
+- React: 19.3.0
+- React Native: 0.88.1
+
+DAFTAR DEPENDENCY PADA package.json
+- expo: ^58.0.23
+- expo-constants: ~58.0.15
+- expo-linking: ~58.0.16
+- expo-router: ~58.0.30
+- expo-status-bar: ~58.0.4
+- react: 19.3.0
+- react-dom: 19.3.0
+- react-native: 0.88.1
+- react-native-gesture-handler: ~3.3.0
+- react-native-reanimated: ~4.7.1
+- react-native-safe-area-context: ~5.11.1
+- react-native-screens: ~4.30.1
+- react-native-worklets: 0.13.0
+- @types/react: ~19.3.0
+- typescript: ~6.0.3
+
+LANGKAH INSTALASI YANG DISARANKAN
+1. Ekstrak ZIP ke folder baru, bukan menimpa folder project lama.
+2. Buka folder yang berisi package.json secara langsung di VS Code.
+3. Periksa Node.js: node -v. Minimum project: v22.13.0.
+4. Jalankan npm install.
+5. Jalankan npx expo-doctor untuk pemeriksaan.
+6. Jalankan npx expo start --go -c.
+7. Buka dengan Expo Go yang mendukung SDK 58.
+
+MENGAPA TIDAK MENYERTAKAN node_modules?
+node_modules berisi paket hasil instalasi yang bergantung pada sistem operasi dan lingkungan komputer. Folder itu tidak perlu dibagikan dalam ZIP. npm install akan membangunnya kembali berdasarkan package.json.
+
+CATATAN PENTING
+- package-lock.json tidak disertakan agar npm membuat lockfile baru pada instalasi bersih di komputer pengguna.
+- Dependency di package.json sudah diselaraskan berdasarkan versi yang ditampilkan oleh pemeriksaan kompatibilitas Expo SDK 58 pada laptop.
+- Jangan menjalankan npx expo install --fix berulang kali sebelum menguji project ini.
+- Jangan menggunakan --force atau --legacy-peer-deps untuk menutupi konflik dependency.
+- npm audit dapat menampilkan advisori keamanan. Jangan menjalankan npm audit fix --force secara otomatis karena dapat mengubah versi paket dan menimbulkan konflik baru.
+- Instalasi lokal dan hasil expo-doctor perlu dikonfirmasi di komputer pengguna; ZIP ini tidak menyertakan node_modules atau hasil instalasi dari mesin pembuat.
+
+
+TAMBAHAN MODUL 4
+- @supabase/supabase-js: ^2.112.3
+- expo-secure-store: ~58.0.3 (versi yang direkomendasikan untuk Expo SDK 58)
+
+Sesudah npm install, jalankan:
+  npx expo install expo-secure-store
+Perintah tersebut memastikan versi SecureStore sesuai dengan SDK project.
+Konfigurasi Supabase berada di file .env yang dibuat dari .env.example.
+Jangan menyimpan service_role key di aplikasi mobile dan jangan commit file .env.
+- react-native-url-polyfill: ^2.0.0 (polyfill URL untuk Supabase pada React Native)

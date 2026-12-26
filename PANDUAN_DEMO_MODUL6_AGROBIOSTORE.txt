@@ -1,0 +1,52 @@
+PANDUAN DEMO MODUL 6 - AGROBIOSTORE
+==================================
+
+KONSEP INTEGRASI
+Push notification dipakai sebagai bagian dari pengalaman belanja AgrobioStore, bukan sebagai fitur praktikum yang berdiri sendiri. Tombol lonceng di header membuka Pusat Notifikasi.
+
+PEMETAAN MATERI MODUL 6
+
+1. Notifikasi lokal dan terjadwal (penilaian 5%)
+   - Buka ikon lonceng pada header aplikasi.
+   - Pada bagian Pengingat perawatan tanaman, tekan Jadwalkan pengingat 10 detik.
+   - Tunjukkan notifikasi pengingat pemeriksaan tanaman.
+   - Untuk Codelab pembatalan, jadwalkan lagi lalu tekan Batalkan pengingat terjadwal sebelum 10 detik.
+   - Kode: src/services/notificationService.ts -> scheduleLocalReminder() dan cancelScheduledReminder().
+
+2. Pendaftaran token push (penilaian 5%)
+   - Gunakan perangkat Android/iOS fisik, bukan browser atau emulator.
+   - Konfigurasikan EAS projectId pada app.json.
+   - Buka Pusat Notifikasi dan tekan Aktifkan & daftarkan perangkat.
+   - Salin ExponentPushToken yang muncul.
+   - Kode: registerForPushNotifications() pada notificationService.ts.
+
+3. Pengujian push jarak jauh (penilaian 10%)
+   - Tempel token perangkat pada https://expo.dev/notifications.
+   - Isi judul dan isi pemberitahuan sesuai skenario, misalnya pembaruan status pesanan.
+   - Gunakan payload JSON yang tersedia pada Pusat Notifikasi.
+   - Pastikan kredensial FCM/APNs proyek EAS sudah dikonfigurasi.
+
+4. Penerima pemberitahuan dan perutean dalam aplikasi (penilaian 15%)
+   - Root listener pada src/app/_layout.tsx menangani notifikasi yang diterima ketika aplikasi aktif, respons ketukan, dan cold-start.
+   - Payload screen: "/" mengarahkan pengguna kembali ke beranda/area Pesanan Saya.
+   - Payload screen: "/notifications" membuka Pusat Notifikasi.
+   - Listener dibersihkan dengan remove() di cleanup useEffect.
+
+5. Integrasi sesuai tema AgrobioStore
+   - Setelah checkout berhasil, aplikasi mengirim notifikasi lokal konfirmasi pesanan.
+   - Setelah pengguna membatalkan pesanan, aplikasi mengirim notifikasi lokal pembatalan.
+   - Pengingat lokal diarahkan ke Pusat Notifikasi dan berisi konteks perawatan tanaman.
+   - Ikon lonceng ditempatkan di header dekat keranjang; tidak ada lagi banner besar "Demo Push Notification" di halaman utama.
+
+CATATAN KONFIGURASI
+- app.json masih berisi placeholder ISI_EAS_PROJECT_ID_ANDA. Ganti dengan projectId EAS milik kelompok.
+- Push jarak jauh memerlukan perangkat fisik dan kredensial FCM/APNs yang benar.
+- Notifikasi konfirmasi pesanan lokal hanya tampil jika izin notifikasi perangkat sudah diberikan. Jika izin belum diberikan, pesanan tetap tersimpan normal.
+- Pembayaran pada aplikasi masih simulasi sesuai implementasi proyek.
+
+PERTANYAAN YANG MUNGKIN DITANYAKAN
+- Lokal vs remote: lokal dijadwalkan perangkat; remote dikirim server melalui Expo Push Service.
+- Mengapa notificationId disimpan? Agar satu notifikasi terjadwal tertentu dapat dibatalkan tanpa menghapus notifikasi lain.
+- Apa fungsi Expo Push Token? Alamat unik perangkat tujuan pengiriman push.
+- Apa beda listener received dan response? Received menangani notifikasi yang tiba saat aplikasi aktif; response menangani tindakan pengguna saat mengetuk notifikasi.
+- Apa itu cold-start? Aplikasi dibuka dari keadaan tertutup setelah pengguna mengetuk notifikasi; ditangani melalui getLastNotificationResponseAsync().
