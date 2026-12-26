@@ -135,6 +135,15 @@ function RootNavigator() {
     return () => clearTimeout(timer);
   }, [isLoading, user, pendingRoute, setPendingRoute, navigateToScreen]);
 
+  // Di web, rute "/" dimiliki grup (auth) dan (app). Saat belum login, arahkan eksplisit
+  // ke /login agar dev server web tidak menampilkan layar kosong.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || isLoading || user) return;
+    if (typeof window !== 'undefined' && (window.location.pathname === '/' || window.location.pathname === '')) {
+      router.replace('/login');
+    }
+  }, [isLoading, user, router]);
+
   if (isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: COLORS.cream, alignItems: 'center', justifyContent: 'center' }}>
